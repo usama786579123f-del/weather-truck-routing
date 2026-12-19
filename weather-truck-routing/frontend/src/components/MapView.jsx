@@ -4,7 +4,7 @@ import {
 } from "react-leaflet";
 import { RISK, ROUTE_COLORS } from "../lib.js";
 
-const HEAT_RADIUS_M = 22000; // soft glow around each checkpoint (kept light so roads stay readable)
+const HEAT_RADIUS_M = 18000; // soft glow around each checkpoint (kept light so roads stay readable)
 
 // New result -> fit all 3 routes. Picking a route -> zoom to that route.
 function FitBounds({ result, selected }) {
@@ -17,6 +17,15 @@ function FitBounds({ result, selected }) {
     const shown = isNew ? result.routes : result.routes.filter((r) => r.id === selected);
     map.fitBounds(shown.flatMap((r) => r.geometry), { padding: [30, 30] });
   }, [result, selected, map]);
+  return null;
+}
+
+// Close any open checkpoint popup when the results are replaced or cleared.
+function ClosePopups({ result }) {
+  const map = useMap();
+  useEffect(() => {
+    map.closePopup();
+  }, [result, map]);
   return null;
 }
 
@@ -48,8 +57,8 @@ function Checkpoints({ routes }) {
   const map = useMap();
   const [zoom, setZoom] = useState(map.getZoom());
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
-  const radius = zoom <= 5 ? 3.5 : zoom <= 7 ? 5 : 7;
-  const border = zoom <= 5 ? 0.8 : 1.5;
+  const radius = zoom <= 5 ? 2 : zoom <= 7 ? 2.5 : 3.5;
+  const border = zoom <= 5 ? 0.5 : 1;
 
   return routes.map((route) =>
     route.checkpoints.map((cp, i) => (
@@ -89,7 +98,7 @@ function HeatLayer({ routes, hour }) {
             center={[cp.lat, cp.lon]}
             radius={HEAT_RADIUS_M}
             interactive={false}
-            pathOptions={{ stroke: false, fillColor: RISK[cp.hourly_risk[hour]].color, fillOpacity: 0.55 }}
+            pathOptions={{ stroke: false, fillColor: RISK[cp.hourly_risk[hour]].color, fillOpacity: 0.3 }}
           />
         ))
       ),
@@ -121,7 +130,7 @@ export default function MapView({ result, selected, hour, focus }) {
   const drawOrder = [...routes].sort((a, b) => (a.id === selected) - (b.id === selected));
 
   return (
-    <MapContainer center={[39.5, -98.35]} zoom={4} className="map">
+    <MapContainer center={[39.5, -98.35]} zoom={4} scrollWheelZoom={false} className="map">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -129,6 +138,7 @@ export default function MapView({ result, selected, hour, focus }) {
       />
       <FitBounds result={result} selected={selected} />
       <FlyTo focus={focus} />
+      <ClosePopups result={result} />
 
       {result && <HeatLayer routes={routes} hour={heatHour} />}
 
