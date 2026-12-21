@@ -1,3 +1,7 @@
+Live app: https://weather-truck-routing-ebon.vercel.app/
+
+Backend API: https://weather-truck-routing-api-one.vercel.app
+
 # Weather-Aware Truck Routing
 
 Plan a truck trip between two cities, compare **three route options**, and see the weather risk at the hour the truck actually reaches each point. The app recommends the route with the least dangerous weather for the load being hauled.
@@ -21,12 +25,12 @@ weather-truck-routing/
 │       ├── services.py    Open-Meteo geocoding/forecast + OSRM clients, unit conversion
 │       ├── planner.py     orchestration + route recommendation
 │       ├── views.py       POST /api/plan (validation, JSON errors), GET /api/health
-│       └── test_*.py      17 unit/API tests
+│       └── test_*.py      18 unit/API tests
 └── frontend/
     ├── package.json, vite.config.js, index.html, .env.example
     └── src/
         ├── main.jsx, App.jsx, api.js, lib.js, styles.css
-        └── components/    PlanForm, MapView, ForecastSlider, RouteCards
+        └── components/    PlanForm, MapView, ForecastSlider, RouteCards, RouteDetails
 ```
 
 ## Run locally
@@ -106,28 +110,28 @@ Routes are ranked by, in this order: fewest **Severe miles**, then fewest **High
 
 ## Deployment
 
-### Backend on Render (free web service)
+The frontend and the backend are both deployed on **Vercel**, as two separate projects created from this repository.
 
-1. Push the repo to GitHub. In Render: **New -> Web Service**, pick the repo.
-2. Settings: **Root Directory** `backend`, **Runtime** Python 3,
-   **Build Command** `pip install -r requirements.txt`,
-   **Start Command** `gunicorn config.wsgi:application --timeout 120`.
-3. Environment variables:
+| Project | Root directory | URL |
+|---|---|---|
+| Frontend | `weather-truck-routing/frontend` | https://weather-truck-routing-ebon.vercel.app/ |
+| Backend | `weather-truck-routing/backend` | https://weather-truck-routing-api-one.vercel.app |
 
-| Variable | Value |
-|---|---|
-| `SECRET_KEY` | a long random string |
-| `DEBUG` | `False` |
-| `ALLOWED_HOSTS` | `your-service.onrender.com` |
-| `CORS_ALLOWED_ORIGINS` | `https://your-app.vercel.app` (no trailing slash; comma-separate several) |
-| `PYTHON_VERSION` | `3.12.7` |
+### Backend environment variables
 
-The free tier sleeps after inactivity, so the first request can take ~30-60 s. Check `https://your-service.onrender.com/api/health`.
+```
+DEBUG=False
+SECRET_KEY=<a long random string>
+ALLOWED_HOSTS=.vercel.app
+CORS_ALLOWED_ORIGINS=https://weather-truck-routing-ebon.vercel.app
+```
 
-### Frontend on Vercel
+`CORS_ALLOWED_ORIGINS` is the frontend origin (no trailing slash; several origins can be comma-separated). To check the backend, open `https://weather-truck-routing-api-one.vercel.app/api/health`; it should return `{"status": "ok"}`.
 
-1. In Vercel: **Add New -> Project**, import the repo, set **Root Directory** to `frontend` (framework preset: Vite).
-2. Add the environment variable `VITE_API_URL` = `https://your-service.onrender.com` (no trailing slash).
-3. Deploy. Then put the final Vercel URL into `CORS_ALLOWED_ORIGINS` on Render and redeploy the backend.
+### Frontend environment variable
 
-`VITE_` variables are read at build time, so redeploy the frontend after changing it.
+```
+VITE_API_URL=https://weather-truck-routing-api-one.vercel.app
+```
+
+`VITE_API_URL` is the backend URL with no trailing slash. `VITE_` variables are read at build time, so redeploy the frontend after changing it.
